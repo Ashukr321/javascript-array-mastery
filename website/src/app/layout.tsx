@@ -46,6 +46,9 @@ export const viewport: Viewport = {
 // Dark by default; switch to light before first paint if the visitor chose it.
 const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.remove("dark")}catch(e){}`;
 
+// Restore saved page zoom before first paint; ignores anything but 70–160 in steps of 10.
+const zoomScript = `try{var z=Number(localStorage.getItem("zoom"));if(z>=70&&z<=160&&z%10===0)document.documentElement.style.setProperty("--zoom",z+"%")}catch(e){}`;
+
 export default function RootLayout({
     children,
 }: {
@@ -60,6 +63,9 @@ export default function RootLayout({
             <body className="min-h-dvh font-sans">
                 <Script id="theme" strategy="beforeInteractive">
                     {themeScript}
+                </Script>
+                <Script id="zoom" strategy="beforeInteractive">
+                    {zoomScript}
                 </Script>
                 {children}
                 <SwRegister />

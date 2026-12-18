@@ -39,6 +39,11 @@ html.dark {
     color-scheme: dark;
 }
 
+/* Page zoom (navbar control): only the content area scales, and it reflows. */
+main {
+    zoom: var(--zoom, 100%);
+}
+
 body {
     @apply bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100;
 }

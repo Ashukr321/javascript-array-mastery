@@ -43,3 +43,33 @@ export function useIsDark() {
         () => true,
     );
 }
+
+export const ZOOM = { min: 70, max: 160, step: 10, initial: 100 };
+/** Next zoom level, clamped; dir 0 resets. */
+export const stepZoom = (z: number, dir: -1 | 0 | 1) =>
+    dir === 0
+        ? ZOOM.initial
+        : Math.min(ZOOM.max, Math.max(ZOOM.min, z + dir * ZOOM.step));
+
+// The --zoom variable on <html> is the store; the pre-paint script in layout.tsx sets it first.
+const root = () => document.documentElement;
+export function setZoom(z: number) {
+    root().style.setProperty("--zoom", `${z}%`);
+    try {
+        localStorage.setItem("zoom", String(z));
+    } catch {}
+}
+export function useZoom() {
+    return useSyncExternalStore(
+        (cb) => {
+            const mo = new MutationObserver(cb);
+            mo.observe(root(), {
+                attributes: true,
+                attributeFilter: ["style"],
+            });
+            return () => mo.disconnect();
+        },
+        () => parseInt(root().style.getPropertyValue("--zoom")) || ZOOM.initial,
+        () => ZOOM.initial,
+    );
+}
