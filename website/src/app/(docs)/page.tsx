@@ -1,9 +1,33 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getContent } from "@/lib/content";
+import { assetUrl, getContent, svgSize } from "@/lib/content";
 import { SITE } from "@/lib/site";
 
 const PER_CARD = 6;
+const MAP = "diagrams/svg/mind-map";
+
+/** Clickable section map. <object>, not <img>, so the SVG's links work (they open in the top window). */
+function MindMap() {
+    const { width, height } = svgSize(`${MAP}.light.svg`);
+    return (
+        <div className="mt-12 overflow-x-auto">
+            {(["light", "dark"] as const).map((theme) => (
+                <object
+                    key={theme}
+                    type="image/svg+xml"
+                    data={assetUrl(`${MAP}.${theme}.svg`)}
+                    aria-label="Map of all sections; each section links to its first page"
+                    style={{
+                        aspectRatio: `${width} / ${height}`,
+                        maxWidth: width,
+                        minWidth: width * 0.85,
+                    }}
+                    className={`mx-auto w-full rounded-xl ${theme === "dark" ? "hidden dark:block" : "block dark:hidden"}`}
+                />
+            ))}
+        </div>
+    );
+}
 
 export default function Home() {
     const { categories, docs } = getContent();
@@ -26,6 +50,8 @@ export default function Home() {
                     Start reading <ArrowRight aria-hidden className="size-4" />
                 </Link>
             )}
+
+            <MindMap />
 
             <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {categories.map((c) => (

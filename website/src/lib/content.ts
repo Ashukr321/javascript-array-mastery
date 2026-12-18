@@ -151,10 +151,11 @@ export function resolveRef(ref: string, fromDir: string): string | null {
 
 const IMG_MD = /!\[[^\]]*\]\(\s*<?((?:[^()\s<>]|\([^()\s]*\))+)>?/g;
 const IMG_HTML = /<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']/gi;
+const SOURCE_HTML = /<source\b[^>]*?\bsrcset\s*=\s*["']([^"'\s,]+)/gi; // <picture> dark/light variants
 
 export function imageRefs(body: string, fromDir: string) {
     const out = new Set<string>();
-    for (const re of [IMG_MD, IMG_HTML])
+    for (const re of [IMG_MD, IMG_HTML, SOURCE_HTML])
         for (const m of body.matchAll(re)) {
             const r = resolveRef(m[1], fromDir);
             if (r && IMAGE_EXTS.includes(ext(r))) out.add(r);
@@ -376,11 +377,14 @@ export function loadContent(root: string): Content {
             if (imgWords.length && imgWords.every((w) => nameWords.includes(w)))
                 place(d, img);
         }
-        // Unlinked, or only linked from a note outside its own folder (e.g. the root README
-        // showing a topic's screenshot): also show it on the nearest doc in its folder.
+        // Unlinked: show it on the nearest doc. Linked only from a note outside its own folder
+        // (e.g. the root README showing a topic's screenshot): also show it on a doc in that
+        // folder, if there is one (shared folders like diagrams/ have none).
         const linkers = linked.get(img) ?? [];
-        if (!linkers.some((d) => d.dir === imgDir))
-            place(nearestDoc(imgDir), img);
+        const near = nearestDoc(imgDir);
+        if (!linkers.length) place(near, img);
+        else if (!linkers.some((d) => d.dir === imgDir) && near?.dir === imgDir)
+            place(near, img);
     }
 
     // HTML visualizations next to a README.
@@ -417,6 +421,22 @@ export function getContent() {
 
 export const getDoc = (slug: string) =>
     getContent().docs.find((d) => d.slug === slug);
+
+/** Intrinsic width/height of a repo SVG, from its root element (0 if unknown). */
+export function svgSize(repoPath: string) {
+    const head = fs
+        .readFileSync(
+            /*turbopackIgnore: true*/ path.join(
+                /*turbopackIgnore: true*/ getContent().root,
+                repoPath,
+            ),
+            "utf8",
+        )
+        .match(/<svg\b[^>]*>/)?.[0];
+    const num = (a: string) =>
+        Number(head?.match(new RegExp(`\\s${a}="([\\d.]+)"`))?.[1] ?? 0);
+    return { width: num("width"), height: num("height") };
+}
 
 /** Map a repo path to the public asset URL. */
 export const assetUrl = (repoPath: string) =>

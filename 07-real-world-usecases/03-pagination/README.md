@@ -71,6 +71,22 @@ pageWindow(20, 20); // [16, 17, 18, 19, 20]
 
 Order matters: **filter → sort → paginate**. Paginating first would sort/filter only the visible page. And when the filter changes, reset to page 1, because the old page number may no longer exist.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../diagrams/svg/pagination-order.dark.svg">
+  <img src="../../diagrams/svg/pagination-order.light.svg" alt="Flow: Filter, then Sort, then Paginate. When the filter changes, go back to Filter and page 1.">
+</picture>
+
+<details>
+<summary>Text version</summary>
+
+1. Filter: `products.filter(...)`
+2. Sort: `.toSorted(...)`
+3. Paginate: `paginate(list, page, 20)`
+
+When the filter changes, start again from step 1 on page 1.
+
+</details>
+
 ```js
 const view = paginate(
   products.filter((p) => p.inStock).toSorted((a, b) => a.price - b.price),

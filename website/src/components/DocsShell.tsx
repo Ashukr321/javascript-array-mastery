@@ -1,11 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { Moon, PanelLeft, Search, Sun, X } from "lucide-react";
+import {
+    Moon,
+    PanelLeft,
+    RotateCcw,
+    Search,
+    Sun,
+    X,
+    ZoomIn,
+    ZoomOut,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Nav } from "@/lib/content";
 import { SITE } from "@/lib/site";
-import { useIsDark, useIsDesktop, useModKey } from "./hooks";
+import {
+    setZoom,
+    stepZoom,
+    useIsDark,
+    useIsDesktop,
+    useModKey,
+    useZoom,
+    ZOOM,
+} from "./hooks";
 import SearchPalette from "./SearchPalette";
 import Sidebar from "./Sidebar";
 
@@ -46,6 +63,7 @@ export default function DocsShell({
     const isDesktop = useIsDesktop();
     const isDark = useIsDark();
     const mod = useModKey();
+    const zoom = useZoom();
     const toggleSidebar = toggleFor(setDesktopOpen, setMobileOpen);
 
     useEffect(() => {
@@ -85,6 +103,37 @@ export default function DocsShell({
     const sidebarHidden = isDesktop ? !desktopOpen : !mobileOpen;
     const iconBtn =
         "inline-flex size-9 items-center justify-center rounded-md text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100";
+    const zoomBtn =
+        "inline-flex h-full w-8 items-center justify-center text-neutral-600 first:rounded-l-md last:rounded-r-md hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-500 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100";
+    // aria-disabled, not disabled: a disabled button would drop keyboard focus at the limit.
+    const zoomButtons = [
+        { dir: -1, label: "Zoom out", Icon: ZoomOut, off: zoom <= ZOOM.min },
+        { dir: 1, label: "Zoom in", Icon: ZoomIn, off: zoom >= ZOOM.max },
+        {
+            dir: 0,
+            label: "Reset zoom",
+            Icon: RotateCcw,
+            off: zoom === ZOOM.initial,
+        },
+    ] as const;
+    const zoomButton = ({
+        dir,
+        label,
+        Icon,
+        off,
+    }: (typeof zoomButtons)[number]) => (
+        <button
+            key={label}
+            type="button"
+            onClick={() => setZoom(stepZoom(zoom, dir))}
+            className={zoomBtn}
+            aria-label={label}
+            title={label}
+            aria-disabled={off}
+        >
+            <Icon className="size-4" />
+        </button>
+    );
 
     return (
         <div className="flex min-h-dvh">
@@ -155,6 +204,22 @@ export default function DocsShell({
                             {mod} K
                         </kbd>
                     </button>
+                    <div
+                        role="group"
+                        aria-label="Page zoom"
+                        className="flex h-9 shrink-0 items-center rounded-md border border-neutral-200 max-[375px]:hidden dark:border-neutral-800"
+                    >
+                        {zoomButton(zoomButtons[0])}
+                        <output className="w-11 text-center text-xs text-neutral-600 tabular-nums max-sm:hidden dark:text-neutral-300">
+                            {zoom}%
+                        </output>
+                        {zoomButton(zoomButtons[1])}
+                        <span
+                            aria-hidden
+                            className="h-5 w-px bg-neutral-200 dark:bg-neutral-800"
+                        />
+                        {zoomButton(zoomButtons[2])}
+                    </div>
                     <button
                         type="button"
                         onClick={toggleTheme}

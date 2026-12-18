@@ -1,0 +1,5 @@
+title: State in, view out
+Event | user changes a filter
+Update state | update(state, patch)
+getView | (products, state) -> view
+render() | draw the view
