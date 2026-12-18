@@ -1,14 +1,33 @@
 import Link from "next/link";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type ExtraProps } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
 import remarkGfm from "remark-gfm";
 import CodeBlock from "@/components/CodeBlock";
-import { assetUrl, getContent, resolveLink, resolveRef } from "@/lib/content";
+import {
+    assetUrl,
+    getContent,
+    resolveLink,
+    resolveRef,
+    svgSize,
+} from "@/lib/content";
+
+type Element = NonNullable<ExtraProps["node"]>;
 
 /** Renders a note. `dir` is the note's repo-relative folder, used to resolve relative links/images. */
 export default function Markdown({ body, dir }: { body: string; dir: string }) {
     const { assets } = getContent();
+    const resolve = (src: string) => {
+        const local = resolveRef(src, dir);
+        const url = local
+            ? assets.includes(local)
+                ? assetUrl(local)
+                : null
+            : /^https?:/i.test(src)
+              ? src
+              : null;
+        return { local, url };
+    };
     return (
         <ReactMarkdown
             remarkPlugins={[remarkGfm]}
@@ -41,14 +60,7 @@ export default function Markdown({ body, dir }: { body: string; dir: string }) {
                 },
                 img({ src, alt }) {
                     if (typeof src !== "string") return null;
-                    const local = resolveRef(src, dir);
-                    const url = local
-                        ? assets.includes(local)
-                            ? assetUrl(local)
-                            : null
-                        : /^https?:/i.test(src)
-                          ? src
-                          : null;
+                    const { url } = resolve(src);
                     if (!url) return null;
                     return (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -58,6 +70,53 @@ export default function Markdown({ body, dir }: { body: string; dir: string }) {
                             loading="lazy"
                             className="rounded-lg"
                         />
+                    );
+                },
+                // <picture> with a prefers-color-scheme dark <source> (what GitHub shows): here the
+                // site's own theme toggle picks the image. Wide diagrams scroll instead of shrinking past 85%.
+                picture({ node }) {
+                    const kids = (node?.children ?? []).filter(
+                        (c): c is Element => c.type === "element",
+                    );
+                    const img = kids.find((c) => c.tagName === "img");
+                    const source = kids.find(
+                        (c) =>
+                            c.tagName === "source" &&
+                            String(c.properties.media).includes("dark"),
+                    );
+                    const light = resolve(String(img?.properties.src ?? ""));
+                    const dark = resolve(
+                        String([source?.properties.srcSet ?? ""].flat()[0]),
+                    );
+                    if (!light.url || !light.local) return null;
+                    const { width } = svgSize(light.local);
+                    const size = width
+                        ? { maxWidth: width, minWidth: width * 0.85 }
+                        : undefined;
+                    const alt = String(img?.properties.alt ?? "");
+                    return (
+                        <span className="not-prose my-6 block overflow-x-auto">
+                            {[light, dark].map(
+                                (v, i) =>
+                                    v.url && (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img
+                                            key={v.url}
+                                            src={v.url}
+                                            alt={alt}
+                                            loading="lazy"
+                                            style={size}
+                                            className={`w-full rounded-lg ${
+                                                dark.url
+                                                    ? i
+                                                        ? "hidden dark:block"
+                                                        : "dark:hidden"
+                                                    : ""
+                                            }`}
+                                        />
+                                    ),
+                            )}
+                        </span>
                     );
                 },
                 table({ children }) {

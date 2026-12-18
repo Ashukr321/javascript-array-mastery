@@ -27,9 +27,41 @@ const view = getView(products, state); // { items, total, page, totalPages, cate
 
 Event handlers only update `state`, then call `render()`. Nothing else mutates anything, which makes the logic easy to test (see `practice.js`).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../diagrams/svg/state-in-view-out.dark.svg">
+  <img src="../../diagrams/svg/state-in-view-out.light.svg" alt="Cycle, state in, view out: Event, then Update state, then getView, then render(), then back to Event.">
+</picture>
+
+<details>
+<summary>Text version</summary>
+
+1. Event: the user changes a filter
+2. Update state: `update(state, patch)`
+3. getView: `(products, state)` → view
+4. `render()`: draw the view
+
+The next event starts the cycle again.
+
+</details>
+
 ## The pipeline
 
 Order matters: **search → filter → sort → paginate**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../diagrams/svg/filter-search-pipeline.dark.svg">
+  <img src="../../diagrams/svg/filter-search-pipeline.light.svg" alt="Flow of getView: Search, then Filter, then Sort, then Paginate.">
+</picture>
+
+<details>
+<summary>Text version</summary>
+
+1. Search: every word must match
+2. Filter: category, brand, price, stock
+3. Sort: `toSorted`, never mutate
+4. Paginate: clamp the page, then slice
+
+</details>
 
 ```js
 function getView(list, state) {

@@ -1,0 +1,5 @@
+title: The getView pipeline
+Search | every word must match
+Filter | category, brand, price, stock
+Sort | toSorted, never mutate
+Paginate | clamp page, then slice

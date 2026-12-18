@@ -1,0 +1,9 @@
+title: JavaScript Array Mastery
+Basics | /docs/basics/what-is-array
+Core Methods | /docs/core-methods/accessor-methods/at
+Important Concepts | /docs/important-concepts/array-chaining
+Advanced Topics | /docs/advanced-topics/flat
+Interview Questions | /docs/interview-questions/easy
+Real World Usecases | /docs/real-world-usecases/deduplication
+Code Examples | /docs/code-examples
+Mini Projects | /docs/mini-projects/array-dashboard

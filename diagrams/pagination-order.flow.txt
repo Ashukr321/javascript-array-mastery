@@ -1,0 +1,5 @@
+title: Pagination + filtering + sorting
+Filter | products.filter(...)
+Sort | .toSorted(...)
+Paginate | paginate(list, page, 20)
+Paginate -> Filter | filter changes: page 1
